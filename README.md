@@ -20,11 +20,18 @@ import { scrapingRabbitTools } from "@scrapingrabbit/ai-sdk";
 
 const { text } = await generateText({
   model: "openai/gpt-5-mini",
-  tools: scrapingRabbitTools({ include: ["youtubeTranscript", "youtubeCommentExtractor"] }),
+  tools: scrapingRabbitTools({ include: ["amazonProductSearch", "walmartProductSearch", "googleNewsSearch"] }),
   stopWhen: stepCountIs(5),
-  prompt: "Summarise this video and what commenters think of it: https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  prompt: "Compare air fryer prices on Amazon and Walmart, and tell me if any brand is in the news this week.",
 });
 ```
+
+More prompts the tools can answer:
+
+- "What is the engagement rate of @nasa on TikTok, and how big is their Instagram?"
+- "Which local bakeries in Austin have the best ratings on Google Maps?"
+- "Is example.com a strong domain? Give me its authority, traffic and age."
+- "Summarise this video and what commenters think of it: https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
 `scrapingRabbitTools()` with no options gives every endpoint (31 tools). Passing `include` keeps the tool list short, which helps the model pick the right one and saves prompt tokens.
 
