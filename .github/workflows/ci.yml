@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { node: 18, ai: "5" } # oldest supported
+          - { node: 20, ai: "6" }
+          - { node: 22, ai: "7" }
+          - { node: 24, ai: "7" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm install --no-save "ai@^${{ matrix.ai }}"
+      - run: npx tsc --noEmit
+      - run: npm run build && npm test

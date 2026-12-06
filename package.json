@@ -1,0 +1,72 @@
+{
+  "name": "@scrapingrabbit/ai-sdk",
+  "version": "0.1.0",
+  "description": "ScrapingRabbit tools for the Vercel AI SDK and Mastra: one tool per endpoint for YouTube and TikTok transcripts, social profiles, Amazon and Walmart products, Google results and SEO data.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/tools.test.mjs",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "ai-sdk",
+    "vercel-ai-sdk",
+    "ai",
+    "mastra",
+    "agents",
+    "tools",
+    "llm",
+    "web-data",
+    "web-scraping",
+    "youtube-transcript",
+    "tiktok",
+    "instagram",
+    "amazon",
+    "serp",
+    "scrapingrabbit"
+  ],
+  "author": "ScrapingRabbit",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scrapingrabbit/ai-sdk-scrapingrabbit.git"
+  },
+  "homepage": "https://github.com/scrapingrabbit/ai-sdk-scrapingrabbit#readme",
+  "bugs": {
+    "url": "https://github.com/scrapingrabbit/ai-sdk-scrapingrabbit/issues"
+  },
+  "dependencies": {
+    "scrapingrabbit": "^0.2.0"
+  },
+  "peerDependencies": {
+    "ai": ">=5.0.0 <8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "ai": "^7.1.1",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3"
+  }
+}
