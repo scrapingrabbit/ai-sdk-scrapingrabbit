@@ -1,6 +1,6 @@
 {
   "name": "@scrapingrabbit/ai-sdk",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "ScrapingRabbit tools for the Vercel AI SDK and Mastra: one tool per endpoint for YouTube and TikTok transcripts, social profiles, Amazon and Walmart products, Google results and SEO data.",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -58,7 +58,7 @@
     "url": "https://github.com/scrapingrabbit/ai-sdk-scrapingrabbit/issues"
   },
   "dependencies": {
-    "scrapingrabbit": "^0.2.0"
+    "scrapingrabbit": "^0.2.2"
   },
   "peerDependencies": {
     "ai": ">=5.0.0 <8"
