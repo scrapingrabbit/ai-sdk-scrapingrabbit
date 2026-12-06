@@ -10,7 +10,7 @@ The tools are built from the [`scrapingrabbit`](https://www.npmjs.com/package/sc
 npm install @scrapingrabbit/ai-sdk ai
 ```
 
-Works with `ai` 5, 6 and 7. Get an API key at [scrapingrabbit.com/login](https://scrapingrabbit.com/login) (100 free credits, no card) and set `SCRAPINGRABBIT_API_KEY`.
+Works with `ai` 5, 6 and 7 (ESM, or CommonJS on Node 20.19+ / 22.12+ when using `ai` 7, which is ESM-only). Get an API key at [scrapingrabbit.com/login](https://scrapingrabbit.com/login) (100 free credits, no card) and set `SCRAPINGRABBIT_API_KEY`.
 
 ## Use
 
@@ -34,12 +34,12 @@ const { text } = await generateText({
 |---|---|---|
 | `apiKey` | `SCRAPINGRABBIT_API_KEY` | Read on the first tool call, so building the tools never throws. |
 | `include` | all | Method names, for example `["tiktokProfileViewer"]`. The full list is the SDK's `ENDPOINTS` (re-exported here). |
-| `maxChars` | `60000` | Longer results are cut and returned as `{ truncated, originalLength, json }`. |
-| `client` | | A `ScrapingRabbit` client of your own (custom timeout, retries or base URL). |
+| `maxChars` | `60000` | Results whose JSON is longer are returned as plain text: the start of the JSON plus a note that it was cut. Minimum 1000. |
+| `client` | | A `ScrapingRabbit` client of your own (custom timeout, retries or base URL). Any version of the `scrapingrabbit` package works. |
 
 ## Errors and credits
 
-Each tool's description says what a call costs. You pay only when a call returns data. When the API refuses a call (bad link, rate limit, private profile), the tool throws `CODE: message (failed calls are not charged)`, and the AI SDK passes that back to the model as a tool error so it can fix the input or try something else. Aborting the generation cancels the HTTP request.
+Each tool's description says what a call costs. You pay only when a call returns data. When the API refuses a call (bad link, rate limit, private profile), the tool throws `CODE: message (failed calls are not charged)`, and the AI SDK passes that back to the model as a tool error (some versions prefix it with `Error: `) so it can fix the input or try something else. A client-side timeout or network error is reported without the "not charged" note, because the API may still have finished the call. Aborting the generation cancels the HTTP request.
 
 Keep the key on your server.
 
@@ -54,7 +54,7 @@ npm ci        # installs and builds dist/
 npm test      # runs the tools against a local fake API, plus one generateText run with the AI SDK's mock model
 ```
 
-Release: bump `version`, then push a matching tag (`npm version patch && git push --follow-tags`). The publish workflow uses npm trusted publishing.
+Release: bump `version`, then push a matching tag (`npm version patch && git push --follow-tags`). The publish workflow uses npm trusted publishing; only the very first release used an `NPM_TOKEN` repo secret.
 
 ## License
 

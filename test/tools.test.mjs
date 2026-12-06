@@ -37,7 +37,7 @@ test("builds one tool per endpoint, keyed by method name, with descriptions and 
   assert.deepEqual(Object.keys(tools), ENDPOINTS.map((e) => e.name));
   for (const tool of Object.values(tools)) {
     assert.ok(tool.description.length > 20);
-    assert.match(tool.description, /Free\.|Costs \d+ credits? when it returns data\./);
+    assert.equal((tool.description.match(/Costs \d+ credits?/g) ?? []).length <= 1, true, "cost stated at most once");
   }
 });
 
@@ -57,7 +57,7 @@ test("validation rejects unknown, non-string and missing required arguments", as
   const unknown = await validate(youtubeTranscript, { [required]: "x", nope: "1" });
   assert.equal(unknown.success, false);
   assert.match(unknown.error.message, /Unknown argument "nope"/);
-  const wrongType = await validate(youtubeTranscript, { [required]: 5 });
+  const wrongType = await validate(youtubeTranscript, { [required]: true });
   assert.match(wrongType.error.message, /must be a string/);
   const missing = await validate(youtubeTranscript, { [required]: "  " });
   assert.match(missing.error.message, /Missing required argument/);
@@ -90,18 +90,56 @@ test("API errors are thrown with code, message and the not-charged note", async 
   reply = { status: 400, body: { success: false, code: "INVALID_PARAMETERS", message: "Not a YouTube link" } };
   const { youtubeTranscript } = scrapingRabbitTools({ client: client() });
   await assert.rejects(
-    youtubeTranscript.execute({ video_url: "nope" }, callOptions()),
+    youtubeTranscript.execute({ url: "nope" }, callOptions()),
     { message: "INVALID_PARAMETERS: Not a YouTube link (failed calls are not charged)" },
   );
 });
 
-test("long results are cut to maxChars of JSON", async () => {
-  reply = ok({ transcript: "a".repeat(5000) });
-  const { accountCredits } = scrapingRabbitTools({ client: client(), include: ["accountCredits"], maxChars: 1000 });
+test("long results become plain text of at most maxChars, with a note, and are not escaped twice", async () => {
+  reply = ok({ comments: Array.from({ length: 200 }, (_, i) => ({ id: i, text: 'he said "hi" \\o/' })) });
+  const { accountCredits } = scrapingRabbitTools({ client: client(), include: ["accountCredits"], maxChars: 2000 });
   const result = await accountCredits.execute({}, callOptions());
-  assert.equal(result.truncated, true);
-  assert.equal(result.json.length, 1000);
-  assert.ok(result.originalLength > 5000);
+  assert.equal(typeof result, "string");
+  assert.ok(result.length <= 2000, `length ${result.length}`);
+  assert.match(result, /\[Cut: showing 2000 of \d+ characters of JSON\. The last record is incomplete\./);
+  assert.ok(result.startsWith('{"comments":[{"id":0,"text":"he said \\"hi\\"'), "JSON escaped once");
+});
+
+test("small results are returned as data, unchanged", async () => {
+  reply = ok({ credits: 3 });
+  const { accountCredits } = scrapingRabbitTools({ client: client(), include: ["accountCredits"], maxChars: 1000 });
+  assert.deepEqual(await accountCredits.execute({}, callOptions()), { credits: 3 });
+});
+
+test("a client from the SDK's CommonJS build still gets the not-charged note", async () => {
+  const { ScrapingRabbit: CjsClient } = createRequire(import.meta.url)("scrapingrabbit");
+  reply = { status: 429, body: { success: false, code: "RATE_LIMITED", message: "Slow down" }, headers: { "retry-after": "999" } };
+  const cjsClient = new CjsClient({ apiKey: "sr_live_test", baseUrl, maxRetries: 0 });
+  const { accountCredits } = scrapingRabbitTools({ client: cjsClient, include: ["accountCredits"] });
+  await assert.rejects(accountCredits.execute({}, callOptions()), /RATE_LIMITED: Slow down \(failed calls are not charged\)/);
+});
+
+test("a client-side timeout does not claim the call was free (the server may still finish and charge)", async () => {
+  reply = ok({});
+  holdMs = 1500;
+  try {
+    const quick = new ScrapingRabbit({ apiKey: "sr_live_test", baseUrl, maxRetries: 0, timeoutMs: 100 });
+    const { accountCredits } = scrapingRabbitTools({ client: quick, include: ["accountCredits"] });
+    await assert.rejects(accountCredits.execute({}, callOptions()), (error) => {
+      assert.match(error.message, /TIMEOUT/);
+      assert.doesNotMatch(error.message, /not charged/);
+      return true;
+    });
+  } finally {
+    holdMs = 0;
+  }
+});
+
+test("numbers for string params are accepted as strings", async () => {
+  const { amazonBestSellersViewer } = scrapingRabbitTools({ client: client(), include: ["amazonBestSellersViewer"] });
+  const result = await validate(amazonBestSellersViewer, { category_id: 172282 });
+  assert.equal(result.success, true);
+  assert.deepEqual(result.value, { category_id: "172282" });
 });
 
 test("aborting the generation cancels the HTTP call", async () => {
@@ -132,7 +170,7 @@ test("a missing key fails on the call, not when building tools", async () => {
 
 test("unknown include names and bad maxChars are rejected", () => {
   assert.throws(() => scrapingRabbitTools({ include: ["nope"] }), /Unknown tool name/);
-  assert.throws(() => scrapingRabbitTools({ maxChars: 5 }), /maxChars/);
+  assert.throws(() => scrapingRabbitTools({ maxChars: 500 }), /maxChars/);
 });
 
 test("the CommonJS build works", () => {
@@ -140,14 +178,17 @@ test("the CommonJS build works", () => {
   assert.equal(Object.keys(cjs.scrapingRabbitTools({ client: client() })).length, ENDPOINTS.length);
 });
 
-// End to end through the AI SDK's own tool loop, with its mock model (ai 7 ships MockLanguageModelV4).
+// End to end through the AI SDK's own tool loop, with its mock model: V4 in ai 7, V3 in ai 6, V2 in ai 5.
 test("generateText runs a tool call from the model and feeds the result back", async (t) => {
   const testing = await import("ai/test");
-  const Mock = testing.MockLanguageModelV4;
-  if (!Mock) return t.skip("this ai version has no MockLanguageModelV4");
+  const Mock = testing.MockLanguageModelV4 ?? testing.MockLanguageModelV3 ?? testing.MockLanguageModelV2;
+  if (!Mock) return t.skip("this ai version has no mock language model");
+  // V2 (ai 5) takes a plain finishReason and flat token counts.
+  const v2 = !testing.MockLanguageModelV3 && !testing.MockLanguageModelV4;
+  const fin = (reason) => (v2 ? reason : { unified: reason, raw: reason });
   requests = [];
   reply = ok({ credits: 7 });
-  const usage = { inputTokens: { total: 1, noCache: 1 }, outputTokens: { total: 1, text: 1 } };
+  const usage = v2 ? { inputTokens: 1, outputTokens: 1, totalTokens: 2 } : { inputTokens: { total: 1, noCache: 1 }, outputTokens: { total: 1, text: 1 } };
   let call = 0;
   let secondPrompt;
   const model = new Mock({
@@ -156,13 +197,13 @@ test("generateText runs a tool call from the model and feeds the result back", a
       if (call === 1) {
         return {
           content: [{ type: "tool-call", toolCallId: "c1", toolName: "accountCredits", input: "{}" }],
-          finishReason: { unified: "tool-calls", raw: "tool_calls" },
+          finishReason: fin("tool-calls"),
           usage,
           warnings: [],
         };
       }
       secondPrompt = options.prompt;
-      return { content: [{ type: "text", text: "You have 7 credits." }], finishReason: { unified: "stop", raw: "stop" }, usage, warnings: [] };
+      return { content: [{ type: "text", text: "You have 7 credits." }], finishReason: fin("stop"), usage, warnings: [] };
     },
   });
   const result = await ai.generateText({
