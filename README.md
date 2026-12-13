@@ -10,7 +10,7 @@ The tools are built from the [`scrapingrabbit`](https://www.npmjs.com/package/sc
 npm install @scrapingrabbit/ai-sdk ai
 ```
 
-Works with `ai` 5, 6 and 7 (ESM, or CommonJS on Node 20.19+ / 22.12+ when using `ai` 7, which is ESM-only). Get an API key at [scrapingrabbit.com/login](https://scrapingrabbit.com/login) (100 free credits, no card) and set `SCRAPINGRABBIT_API_KEY`.
+Works with `ai` 5, 6 and 7 (ESM, or CommonJS on Node 20.19+ / 22.12+ when using `ai` 7, which is ESM-only). Get an API key at [scrapingrabbit.com/login](https://scrapingrabbit.com/login) (1,000 free credits, no card) and set `SCRAPINGRABBIT_API_KEY`.
 
 ## Use
 
