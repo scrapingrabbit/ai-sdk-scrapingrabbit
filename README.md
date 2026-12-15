@@ -2,7 +2,7 @@
 
 [ScrapingRabbit](https://scrapingrabbit.com) tools for the [Vercel AI SDK](https://ai-sdk.dev) (and Mastra, which accepts AI SDK tools). One tool per API endpoint: YouTube, TikTok and X transcripts, YouTube search, comments and replies, channels and their videos, playlists and posts, hashtags, trending Shorts, frames, dislikes and sponsor segments, Instagram, TikTok and Snapchat profiles, Amazon and Walmart products, Amazon offers, Walmart product details and reviews, Google News, Maps (businesses, places, reviews, photos), Trends and autocomplete, Google Flights, Hotels, Patents, Scholar author profiles, Finance, Ads Transparency and Play Store, App Store search, apps and reviews, and SEO data (domain authority, traffic, domain age), plus email verification.
 
-The tools are built from the [`scrapingrabbit`](https://www.npmjs.com/package/scrapingrabbit) SDK's endpoint list, so they match the live API.
+The tools are built from the [`scrapingrabbit`](https://www.npmjs.com/package/scrapingrabbit) SDK's endpoint list, so they match the endpoints that SDK version knows.
 
 ## Install
 
@@ -33,7 +33,7 @@ More prompts the tools can answer:
 - "Is example.com a strong domain? Give me its authority, traffic and age."
 - "Summarise this video and what commenters think of it: https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
-`scrapingRabbitTools()` with no options gives every endpoint (64 tools). Passing `include` keeps the tool list short, which helps the model pick the right one and saves prompt tokens.
+`scrapingRabbitTools()` with no options gives every endpoint the SDK knows: 65 tools in version 0.1.3, which uses `scrapingrabbit` 0.2.4 (the live API has more: 144). Passing `include` keeps the tool list short, which helps the model pick the right one and saves prompt tokens.
 
 ## Options
 
