@@ -35,9 +35,11 @@ const validate = (tool, value) => ai.asSchema(tool.inputSchema).validate(value);
 test("builds one tool per endpoint, keyed by method name, with descriptions and credits", () => {
   const tools = scrapingRabbitTools({ client: client() });
   assert.deepEqual(Object.keys(tools), ENDPOINTS.map((e) => e.name));
-  for (const tool of Object.values(tools)) {
-    assert.ok(tool.description.length > 20);
-    assert.equal((tool.description.match(/Costs \d+ credits?/g) ?? []).length <= 1, true, "cost stated at most once");
+  for (const endpoint of ENDPOINTS) {
+    const { description } = tools[endpoint.name];
+    assert.ok(description.length > 20);
+    // The API's own text already carries the cost; the package adds nothing to it.
+    assert.equal(description, endpoint.description || endpoint.summary, endpoint.name);
   }
 });
 
