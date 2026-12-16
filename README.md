@@ -33,7 +33,7 @@ More prompts the tools can answer:
 - "Is example.com a strong domain? Give me its authority, traffic and age."
 - "Summarise this video and what commenters think of it: https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
-`scrapingRabbitTools()` with no options gives every endpoint the SDK knows: 65 tools in version 0.1.3, which uses `scrapingrabbit` 0.2.4 (the live API has more: 144). Passing `include` keeps the tool list short, which helps the model pick the right one and saves prompt tokens.
+`scrapingRabbitTools()` with no options gives every endpoint the SDK knows: 144 tools in version 0.2.0 with `scrapingrabbit` 0.3.0 (newer SDK releases add tools without a new version of this package). Passing `include` keeps the tool list short, which helps the model pick the right one and saves prompt tokens.
 
 ## Options
 
