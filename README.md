@@ -46,7 +46,7 @@ More prompts the tools can answer:
 
 ## Errors and credits
 
-Each tool's description says what a call costs. You pay only when a call returns data. When the API refuses a call (bad link, rate limit, private profile), the tool throws `CODE: message (failed calls are not charged)`, and the AI SDK passes that back to the model as a tool error (some versions prefix it with `Error: `) so it can fix the input or try something else. A client-side timeout or network error is reported without the "not charged" note, because the API may still have finished the call. Aborting the generation cancels the HTTP request.
+Each tool's description says what a call costs. You pay only for successful calls. Failed calls are free, and so is a 404 (not found). A successful call with an empty result, such as a profile without posts, is charged like any other. When the API refuses a call (bad link, rate limit, private profile), the tool throws `CODE: message (failed calls are not charged)`, and the AI SDK passes that back to the model as a tool error (some versions prefix it with `Error: `) so it can fix the input or try something else. A client-side timeout or network error is reported without the "not charged" note, because the API may still have finished the call. Aborting the generation cancels the HTTP request.
 
 Keep the key on your server.
 
